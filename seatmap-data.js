@@ -18,6 +18,14 @@
   {
     "id": "sokonimirai",
     "label": "そこに未来はある公演"
+  },
+  {
+    "id": "yumenopopstar",
+    "label": "夢のポップスター公演"
+  },
+  {
+    "id": "other",
+    "labelKey": "otherPerformance"
   }
 ];
 
@@ -3083,18 +3091,6 @@
     "zone": "standing-e"
   },
   {
-    "x": 528.063,
-    "y": 475.106,
-    "w": 15.082,
-    "h": 12.066,
-    "id": "standing-e-r2-c1",
-    "type": "standing",
-    "area": "E",
-    "row": 2,
-    "number": 1,
-    "zone": "standing-e"
-  },
-  {
     "x": 546.24,
     "y": 475.106,
     "w": 15.082,
@@ -3156,5 +3152,5 @@
   }
 ];
 
-  window.SEATMAP_DATA = { version: '3.1.0-svg-master', width: 760, height: 640, exportFooterHeight: 0, performances, items };
+  window.SEATMAP_DATA = { version: '3.7.0-performance-options', width: 760, height: 640, exportFooterHeight: 0, performances, items };
 }());

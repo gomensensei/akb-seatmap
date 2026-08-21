@@ -8,7 +8,7 @@
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_oXfJyHkRtn1BHBw-9ictBQ__01qBCZg';
   const CLOUD_TABLE = 'seat_memo_records';
   const CLOUD_RECORD_LIMIT = 200;
-  const state = { lang: 'ja', i18n: {}, selectedId: null, performanceId: 'reset', eventDate: '', displayName: '', entryNumber: '', tourRound: '', mapZoom: 1 };
+  const state = { lang: 'ja', i18n: {}, selectedId: null, performanceId: 'reset', customPerformance: '', eventDate: '', displayName: '', entryNumber: '', tourRound: '', mapZoom: 1 };
   const cloud = { client: null, user: null, records: [], publicLotteryRecords: [], selectedId: '', busy: false, ready: false };
   const lotteryState = { entries: [], nextOrder: 1, selfRange: '' };
   const els = {
@@ -18,6 +18,8 @@
     selectionSummary: document.getElementById('selectionSummary'),
     selectionSub: document.getElementById('selectionSub'),
     performanceSelect: document.getElementById('performanceSelect'),
+    customPerformanceSection: document.getElementById('customPerformanceSection'),
+    customPerformanceInput: document.getElementById('customPerformanceInput'),
     eventDateInput: document.getElementById('eventDateInput'),
     langSelect: document.getElementById('langSelect'),
     nameInput: document.getElementById('nameInput'),
@@ -60,6 +62,8 @@
     lotteryRecordsList: document.getElementById('lotteryRecordsList'),
     lotteryRecordsEmpty: document.getElementById('lotteryRecordsEmpty'),
     lotteryPerformanceSelect: document.getElementById('lotteryPerformanceSelect'),
+    lotteryCustomPerformanceSection: document.getElementById('lotteryCustomPerformanceSection'),
+    lotteryCustomPerformanceInput: document.getElementById('lotteryCustomPerformanceInput'),
     lotteryDateInput: document.getElementById('lotteryDateInput'),
     lotteryLeftColumn: document.getElementById('lotteryLeftColumn'),
     lotteryRightColumn: document.getElementById('lotteryRightColumn'),
@@ -150,10 +154,27 @@
 
   function t(key) { return state.i18n[state.lang]?.[key] || state.i18n.ja?.[key] || key; }
 
+  function getPerformanceOptionLabel(performance) {
+    return performance?.labelKey ? t(performance.labelKey) : performance?.label || '';
+  }
+
+  function toggleCustomPerformanceSection() {
+    const isOther = els.performanceSelect?.value === 'other';
+    if (els.customPerformanceSection) els.customPerformanceSection.hidden = !isOther;
+    if (els.customPerformanceInput) els.customPerformanceInput.disabled = !isOther;
+  }
+
+  function toggleLotteryCustomPerformanceSection() {
+    const isOther = els.lotteryPerformanceSelect?.value === 'other';
+    if (els.lotteryCustomPerformanceSection) els.lotteryCustomPerformanceSection.hidden = !isOther;
+    if (els.lotteryCustomPerformanceInput) els.lotteryCustomPerformanceInput.disabled = !isOther;
+  }
+
   function readHash() {
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const hashLang = params.get('lang');
     const hashShow = params.get('show');
+    const hashCustomShow = params.get('customShow');
     const hashSeat = params.get('seat');
     const hashName = params.get('name');
     const hashNumber = params.get('number');
@@ -161,6 +182,7 @@
     const hashEventDate = params.get('eventDate');
     if (hashLang && SUPPORTED_LANGS.includes(hashLang)) state.lang = hashLang;
     if (hashShow && SEATMAP_DATA.performances.some(p => p.id === hashShow)) state.performanceId = hashShow;
+    if (hashCustomShow) state.customPerformance = String(hashCustomShow).slice(0, 80);
     if (hashSeat && itemById.has(hashSeat)) state.selectedId = hashSeat;
     if (hashEventDate) state.eventDate = decodeURIComponent(hashEventDate).slice(0, 40);
     if (hashName) state.displayName = decodeURIComponent(hashName).slice(0, 28);
@@ -172,6 +194,7 @@
     const params = new URLSearchParams();
     params.set('lang', state.lang);
     params.set('show', state.performanceId);
+    if (state.performanceId === 'other' && state.customPerformance) params.set('customShow', state.customPerformance);
     if (state.selectedId) params.set('seat', state.selectedId);
     if (state.eventDate) params.set('eventDate', state.eventDate);
     if (state.displayName) params.set('name', state.displayName);
@@ -181,26 +204,31 @@
   }
 
   function buildPerformanceOptions() {
+    const current = state.performanceId || els.performanceSelect.value || 'reset';
     els.performanceSelect.innerHTML = '';
     SEATMAP_DATA.performances.forEach(performance => {
       const option = document.createElement('option');
       option.value = performance.id;
-      option.textContent = performance.label;
+      option.textContent = getPerformanceOptionLabel(performance);
       els.performanceSelect.appendChild(option);
     });
+    els.performanceSelect.value = SEATMAP_DATA.performances.some(performance => performance.id === current) ? current : 'reset';
+    toggleCustomPerformanceSection();
   }
 
   function buildLotteryPerformanceOptions() {
     if (!els.lotteryPerformanceSelect) return;
+    const current = els.lotteryPerformanceSelect.value || state.performanceId;
     els.lotteryPerformanceSelect.innerHTML = '';
     SEATMAP_DATA.performances.forEach(performance => {
       const option = document.createElement('option');
       option.value = performance.id;
-      option.textContent = performance.label;
+      option.textContent = getPerformanceOptionLabel(performance);
       els.lotteryPerformanceSelect.appendChild(option);
     });
-    els.lotteryPerformanceSelect.value = state.performanceId;
+    els.lotteryPerformanceSelect.value = SEATMAP_DATA.performances.some(performance => performance.id === current) ? current : state.performanceId;
     if (els.lotteryDateInput) els.lotteryDateInput.value = state.eventDate;
+    toggleLotteryCustomPerformanceSection();
   }
 
   function buildDistributionFilters() {
@@ -237,7 +265,7 @@
     ]);
     setSelectOptions(els.filterPerformanceSelect, [
       ['', t('filterAll')],
-      ...SEATMAP_DATA.performances.map(performance => [performance.id, performance.label])
+      ...SEATMAP_DATA.performances.map(performance => [performance.id, getPerformanceOptionLabel(performance)])
     ]);
     setSelectOptions(els.filterPerformanceTypeSelect, [
       ['', t('filterAll')],
@@ -283,7 +311,17 @@
   }
 
   function bindEvents() {
-    els.performanceSelect.addEventListener('change', () => { state.performanceId = els.performanceSelect.value; syncHash(); updateUI(); });
+    els.performanceSelect.addEventListener('change', () => {
+      state.performanceId = els.performanceSelect.value;
+      toggleCustomPerformanceSection();
+      syncHash();
+      updateUI();
+    });
+    els.customPerformanceInput?.addEventListener('input', () => {
+      state.customPerformance = els.customPerformanceInput.value.trim().slice(0, 80);
+      syncHash();
+      updateUI();
+    });
     els.langSelect.addEventListener('change', () => {
       state.lang = els.langSelect.value;
       localStorage.setItem('seatmapLang', state.lang);
@@ -314,7 +352,8 @@
     els.cloudRecordsTable?.addEventListener('click', handleCloudRecordsTableClick);
     els.refreshLotteryRecordsBtn?.addEventListener('click', () => refreshLotteryRecordsView());
     els.lotteryRecordsList?.addEventListener('click', handleLotteryRecordsClick);
-    els.lotteryPerformanceSelect?.addEventListener('change', () => {});
+    els.lotteryPerformanceSelect?.addEventListener('change', toggleLotteryCustomPerformanceSection);
+    els.lotteryCustomPerformanceInput?.addEventListener('input', () => renderDistributionChart());
     els.lotteryDateInput?.addEventListener('input', () => {});
     els.saveLotteryCloudBtn?.addEventListener('click', saveLotteryCloudRecord);
     els.downloadLotteryBtn?.addEventListener('click', downloadLotteryImage);
@@ -337,6 +376,11 @@
     document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.placeholder = t(node.dataset.i18nPlaceholder); });
     document.querySelectorAll('[data-i18n-aria-label]').forEach(node => { node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel)); });
+    document.querySelectorAll('#seatOverlay [data-seat-id]').forEach(node => {
+      const item = itemById.get(node.getAttribute('data-seat-id'));
+      if (item) node.setAttribute('aria-label', getLocalizedSeatLabel(item));
+    });
+    buildPerformanceOptions();
     buildTourOptions();
     buildLotteryPerformanceOptions();
     buildDistributionFilters();
@@ -528,6 +572,8 @@
     const item = state.selectedId ? itemById.get(state.selectedId) : null;
     const performance = getCurrentPerformance();
     els.performanceSelect.value = state.performanceId;
+    if (els.customPerformanceInput) els.customPerformanceInput.value = state.customPerformance;
+    toggleCustomPerformanceSection();
     els.langSelect.value = state.lang;
     els.nameInput.value = state.displayName;
     if (els.numberInput) els.numberInput.value = state.entryNumber;
@@ -558,7 +604,7 @@
       if (state.lang === 'th') return `โซนยืน ${item.area} แถว ${item.row} ช่อง ${item.number}`;
       if (state.lang === 'id') return `Area berdiri ${item.area} / Baris ${item.row} / Slot ${item.number}`;
       if (state.lang === 'en') return `Standing Area ${item.area} / Row ${item.row} / Slot ${item.number}`;
-      return `立見エリア ${item.area} ${item.row}行 ${item.number}番`;
+      return `立見エリア ${item.area} ${item.row}列 ${item.number}番`;
     }
     if (state.lang === 'zh') return `${item.row} 列 ${item.number} 號`;
     if (state.lang === 'zh-Hans') return `${item.row} 排 ${item.number} 号`;
@@ -569,7 +615,11 @@
     return `${item.row}列 ${item.number}番`;
   }
 
-  function getCurrentPerformance() { return SEATMAP_DATA.performances.find(p => p.id === state.performanceId) || SEATMAP_DATA.performances[0]; }
+  function getCurrentPerformance() {
+    const performance = SEATMAP_DATA.performances.find(p => p.id === state.performanceId) || SEATMAP_DATA.performances[0];
+    if (performance.id === 'other') return { id: 'other', label: state.customPerformance.trim() || t('otherPerformance') };
+    return { ...performance, label: getPerformanceOptionLabel(performance) };
+  }
 
   function toggleAccountPopover(forceOpen) {
     if (!els.accountPopover) return;
@@ -586,6 +636,7 @@
       lang: state.lang,
       selectedId: state.selectedId,
       performanceId: state.performanceId,
+      customPerformance: state.customPerformance,
       eventDate: state.eventDate,
       displayName: state.displayName,
       entryNumber: state.entryNumber,
@@ -621,6 +672,9 @@
     if (!memoState || typeof memoState !== 'object') throw new Error('Invalid memo payload');
     if (SUPPORTED_LANGS.includes(memoState.lang)) state.lang = memoState.lang;
     state.performanceId = SEATMAP_DATA.performances.some(p => p.id === memoState.performanceId) ? memoState.performanceId : 'reset';
+    state.customPerformance = state.performanceId === 'other'
+      ? String(memoState.customPerformance || payload?.performance?.label || '').slice(0, 80)
+      : '';
     state.selectedId = memoState.selectedId && itemById.has(memoState.selectedId) ? memoState.selectedId : null;
     state.eventDate = typeof memoState.eventDate === 'string' ? memoState.eventDate.slice(0, 40) : '';
     state.displayName = typeof memoState.displayName === 'string' ? memoState.displayName.slice(0, 28) : '';
@@ -1242,6 +1296,10 @@
     if (els.lotteryPerformanceSelect && performanceId && SEATMAP_DATA.performances.some(performance => performance.id === performanceId)) {
       els.lotteryPerformanceSelect.value = performanceId;
     }
+    if (els.lotteryCustomPerformanceInput) {
+      els.lotteryCustomPerformanceInput.value = performanceId === 'other' ? String(payload.performance?.label || '').slice(0, 80) : '';
+    }
+    toggleLotteryCustomPerformanceSection();
     if (els.lotteryDateInput) els.lotteryDateInput.value = normalizeLotteryDateTime(payload.eventDate || '');
     lotteryState.entries = (Array.isArray(payload.entries) ? payload.entries : [])
       .map(entry => ({
@@ -1407,7 +1465,11 @@
 
   function getLotteryPerformance() {
     const id = els.lotteryPerformanceSelect?.value || state.performanceId;
-    return SEATMAP_DATA.performances.find(performance => performance.id === id) || SEATMAP_DATA.performances[0];
+    const performance = SEATMAP_DATA.performances.find(item => item.id === id) || SEATMAP_DATA.performances[0];
+    if (performance.id === 'other') {
+      return { id: 'other', label: els.lotteryCustomPerformanceInput?.value.trim() || t('otherPerformance') };
+    }
+    return { ...performance, label: getPerformanceOptionLabel(performance) };
   }
 
   function buildLotteryPayload() {
@@ -1426,7 +1488,9 @@
 
   function getLotteryRecordKey(payload = {}) {
     const eventDate = normalizeLotteryDateTime(payload.eventDate || payload.savedAt || '');
-    const performanceKey = payload.performance?.id || payload.performance?.label || '';
+    const performanceKey = payload.performance?.id === 'other'
+      ? payload.performance?.label || 'other'
+      : payload.performance?.id || payload.performance?.label || '';
     return `${eventDate}__${performanceKey}`;
   }
 
@@ -2483,7 +2547,7 @@
     ctx.scale(scale, scale);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, logicalW, logicalH);
-    const image = await loadImage('assets/seatmap.svg?v=3.5.0');
+    const image = await loadImage('assets/seatmap.svg?v=20260821-standing-e');
     ctx.drawImage(image, 0, 0, logicalW, SEATMAP_DATA.height);
     const item = itemById.get(state.selectedId);
     if (item) { drawSelectedMark(ctx, item); drawCanvasArrow(ctx, item); }

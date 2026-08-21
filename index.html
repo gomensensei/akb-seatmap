@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#ff4081" />
   <title>AKB48 Seat Memo</title>
   <link rel="stylesheet" href="core.css?v=3.6.1" />
-  <link rel="stylesheet" href="style.css?v=3.6.1" />
+  <link rel="stylesheet" href="style.css?v=20260821-performance-options" />
   <link rel="stylesheet" href="tool48-install.css?v=20260706-security" />
 </head>
 <body class="native-feel">
@@ -87,7 +87,7 @@
 
         <div class="map-scroll" id="mapScroll">
           <div class="map-stage" id="mapStage">
-            <img src="assets/seatmap.svg?v=3.6.0" alt="AKB48 theater seat map" id="baseSeatMap" class="seatmap-base allow-save" draggable="false" />
+            <img src="assets/seatmap.svg?v=20260821-standing-e" alt="AKB48 theater seat map" id="baseSeatMap" class="seatmap-base allow-save" draggable="false" />
             <svg id="seatOverlay" class="seat-overlay" viewBox="0 0 760 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive seat overlay"></svg>
           </div>
         </div>
@@ -97,6 +97,11 @@
         <div class="control-section">
           <label class="field-label" for="performanceSelect" data-i18n="performance">公演名</label>
           <select id="performanceSelect" class="control-input"></select>
+        </div>
+
+        <div class="control-section custom-performance-section" id="customPerformanceSection" hidden>
+          <label class="field-label" for="customPerformanceInput" data-i18n="customPerformanceLabel">その他の公演名</label>
+          <input id="customPerformanceInput" class="control-input" type="text" maxlength="80" data-i18n-placeholder="customPerformancePlaceholder" placeholder="公演名を入力してください" />
         </div>
 
         <div class="control-section">
@@ -193,6 +198,10 @@
           <label class="control-section">
             <span class="field-label" data-i18n="eventDate">イベント日時</span>
             <input id="lotteryDateInput" class="control-input" type="datetime-local" />
+          </label>
+          <label class="control-section lottery-custom-performance" id="lotteryCustomPerformanceSection" hidden>
+            <span class="field-label" data-i18n="customPerformanceLabel">その他の公演名</span>
+            <input id="lotteryCustomPerformanceInput" class="control-input" type="text" maxlength="80" data-i18n-placeholder="customPerformancePlaceholder" placeholder="公演名を入力してください" />
           </label>
         </div>
 
@@ -337,10 +346,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="core.js?v=3.6.0"></script>
-  <script src="seatmap-data.js?v=3.6.0"></script>
+  <script src="seatmap-data.js?v=20260821-performance-options"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="tool48-security.js?v=20260706-security"></script>
-  <script src="script.js?v=3.6.3-mobile-preview"></script>
+  <script src="script.js?v=20260821-performance-options"></script>
   <script src="tool48-install.js?v=20260706-security"></script>
 </body>
 </html>
