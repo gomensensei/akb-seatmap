@@ -10,7 +10,7 @@
   const CLOUD_RECORD_LIMIT = 200;
   const state = { lang: 'ja', i18n: {}, selectedId: null, performanceId: 'reset', customPerformance: '', eventDate: '', displayName: '', entryNumber: '', tourRound: '', mapZoom: 1 };
   const cloud = { client: null, user: null, records: [], publicLotteryRecords: [], selectedId: '', busy: false, ready: false };
-  const lotteryState = { entries: [], nextOrder: 1, selfRange: '' };
+  const lotteryState = { entries: [], selfRange: '' };
   const els = {
     html: document.documentElement,
     overlay: document.getElementById('seatOverlay'),
@@ -1307,9 +1307,10 @@
         order: Number(entry.order),
         isSelf: Boolean(entry.isSelf)
       }))
-      .filter(entry => entry.range && Number.isFinite(entry.order));
+      .filter(entry => entry.range && Number.isFinite(entry.order))
+      .sort((a, b) => a.order - b.order);
+    renumberLotteryEntries();
     lotteryState.selfRange = lotteryState.entries.find(entry => entry.isSelf)?.range || '';
-    lotteryState.nextOrder = Math.max(0, ...lotteryState.entries.map(entry => entry.order)) + 1;
     if (els.lotteryPublicConsent) els.lotteryPublicConsent.checked = Boolean(publicConsent);
     renderLotteryRanges();
     renderDistributionChart();
@@ -1419,10 +1420,15 @@
     ];
   }
 
+  function renumberLotteryEntries() {
+    lotteryState.entries.forEach((entry, index) => { entry.order = index + 1; });
+  }
+
   function markLotteryRange(range, asSelf) {
     let entry = lotteryState.entries.find(item => item.range === range);
     if (entry && !asSelf) {
       lotteryState.entries = lotteryState.entries.filter(item => item.range !== range);
+      renumberLotteryEntries();
       if (lotteryState.selfRange === range) lotteryState.selfRange = '';
       renderLotteryRanges();
       renderDistributionChart();
@@ -1436,9 +1442,8 @@
       return;
     }
     if (!entry) {
-      entry = { range, order: lotteryState.nextOrder, isSelf: false };
+      entry = { range, order: lotteryState.entries.length + 1, isSelf: false };
       lotteryState.entries.push(entry);
-      lotteryState.nextOrder += 1;
     }
     if (asSelf) {
       lotteryState.entries.forEach(item => { item.isSelf = false; });
@@ -1456,7 +1461,6 @@
 
   function clearLotteryRecord() {
     lotteryState.entries = [];
-    lotteryState.nextOrder = 1;
     lotteryState.selfRange = '';
     if (els.lotteryPublicConsent) els.lotteryPublicConsent.checked = false;
     renderLotteryRanges();
