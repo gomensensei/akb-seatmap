@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 120" fill="none">
+<defs>
+ <path id="star" d="M0-11Q1-1 10 0Q1 1 0 11Q-1 1-10 0Q-1-1 0-11Z" fill="#ffda60" stroke="#39315c" stroke-width="2.4"/>
+ <path id="heart" d="M0 11C-26-4-8-18 0-8C8-18 26-4 0 11Z"/>
+ <g id="seat">
+  <path d="M19 85v12h12l4-12m21 0v12h12V85" fill="#695182"/>
+  <rect x="14" y="23" width="58" height="57" rx="14"/>
+  <path d="M22 52V39q0-8 9-8h18" stroke="#fff" opacity=".68" stroke-width="4"/>
+  <path d="M28 52V44m15 8V42m15 10V44" stroke="#52266d" opacity=".22"/>
+  <rect x="15" y="63" width="56" height="25" rx="7"/>
+  <path d="M17 80h52" stroke-width="2.8"/>
+  <path d="M24 70h38" stroke="#fff" opacity=".5"/>
+  <rect x="6" y="56" width="15" height="31" rx="7" fill="#fff4d7"/><rect x="65" y="56" width="15" height="31" rx="7" fill="#fff4d7"/>
+ </g>
+</defs>
+<ellipse cx="72" cy="108" rx="45" ry="5" fill="#443565" opacity=".12"/>
+<g stroke="#373053" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(8 10) scale(.86)"><use href="#seat" fill="#8fc4ff"/></g>
+ <g transform="translate(64 23) scale(.88)"><use href="#seat" fill="#ff7ba4"/></g>
+ <path d="M99 6c-12 0-21 8-21 19 0 15 21 31 21 31s21-16 21-31c0-11-9-19-21-19Z" fill="#ff467f"/>
+ <use href="#heart" transform="translate(99 26) scale(.74)" fill="#fff" stroke="none"/>
+ <use href="#star" x="54" y="14"/><use href="#star" x="127" y="49"/>
+ <path d="M20 24l-5-6m13 2-1-9" stroke="#9668d8"/>
+</g></svg>
