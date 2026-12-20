@@ -24,6 +24,10 @@
     "label": "夢のポップスター公演"
   },
   {
+    "id": "mtnisasagu",
+    "label": "M.T.に捧ぐ公演"
+  },
+  {
     "id": "other",
     "labelKey": "otherPerformance"
   }
